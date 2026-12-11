@@ -92,6 +92,10 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .login .msg{color:var(--red);font-size:14px;margin:0}
 .login .sw{border:0;background:none;color:var(--link);text-decoration:underline;cursor:pointer;min-height:36px;padding:0}
 .note{font-size:13px;color:var(--mute);margin:0}
+.pbtn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pad textarea{display:block;width:100%;min-height:52vh;padding:0 14px;border:1px solid var(--field);border-radius:4px;color:var(--ink);resize:vertical;font:15px/26px "Lucida Console",Consolas,monospace;background:var(--card) repeating-linear-gradient(transparent 0 25px,var(--line2) 25px 26px);background-attachment:local;box-shadow:inset 3px 0 0 #e0203a33}
+.pad textarea:focus{outline:2px solid var(--gold);outline-offset:0}
+.pad .note{margin-top:6px}
 .empty{color:var(--mute);padding:20px 14px;margin:0;text-align:center}
 .empty .big{display:block;font-size:34px;color:var(--gold);line-height:1;margin-bottom:6px;text-shadow:0 1px #0003}
 
@@ -236,6 +240,7 @@ ul{list-style:none;margin:0;padding:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:560px){
+  .pbtn .btn{flex:1 1 auto}
   body{padding:0 0 calc(56px + env(safe-area-inset-bottom));background-attachment:scroll}
   .win{border-radius:0;border-width:0;min-height:calc(100vh - 56px - env(safe-area-inset-bottom));min-height:calc(100dvh - 56px - env(safe-area-inset-bottom));display:flex;flex-direction:column;box-shadow:none;animation:none}
   .tb{border-radius:0;margin:0;padding-top:env(safe-area-inset-top);height:calc(42px + env(safe-area-inset-top))}
@@ -263,6 +268,7 @@ ul{list-style:none;margin:0;padding:0}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2v4M15 2v4M9 11h6M9 15h4"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
@@ -275,7 +281,7 @@ ul{list-style:none;margin:0;padding:0}
   <div class="win" :class="{max}">
     <div class="tb">
       <img class="ic" src="icon-192.png" alt="">
-      <b>Mon planning — {{ tab==='t' ? 'Tâches' : tab==='p' ? 'Mots de passe' : (cur && docs[cur] ? (docs[cur].title || 'Sans titre') + '.txt' : 'Docs') }}</b>
+      <b>Mon planning — {{ tab==='t' ? 'Tâches' : tab==='p' ? 'Mots de passe' : tab==='n' ? 'Bloc-notes' : (cur && docs[cur] ? (docs[cur].title || 'Sans titre') + '.txt' : 'Docs') }}</b>
       <button class="tbb" aria-label="Réduire" @click="say('Réduire ? Il y a du travail, camarade.')"><svg viewBox="0 0 11 11"><path d="M2 9h6"/></svg></button>
       <button class="tbb" :aria-label="max?'Restaurer':'Agrandir'" @click="max=!max"><svg viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8"/></svg></button>
       <button class="tbb cl" aria-label="Fermer" @click="say('Le planning ne se ferme pas.')"><svg viewBox="0 0 11 11"><path d="M2 2l7 7M9 2l-7 7"/></svg></button>
@@ -292,6 +298,7 @@ ul{list-style:none;margin:0;padding:0}
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" :aria-selected="tab==='t'" @click="tab='t'"><svg class="ico"><use href="#i-task"/></svg>Tâches<span class="bdg" v-if="counts.open">{{ counts.open }}</span></button>
         <button class="tab" role="tab" :aria-selected="tab==='d'" @click="tab='d'"><svg class="ico"><use href="#i-doc"/></svg>Docs</button>
+        <button class="tab" role="tab" :aria-selected="tab==='n'" @click="tab='n'"><svg class="ico"><use href="#i-note"/></svg>Bloc-notes</button>
         <button class="tab" role="tab" :aria-selected="tab==='p'" @click="tab='p'"><svg class="ico"><use href="#i-lock"/></svg>Mots de passe</button>
       </div>
       <div class="panel">
@@ -394,6 +401,16 @@ ul{list-style:none;margin:0;padding:0}
           </div>
         </section>
 
+        <section v-show="tab==='n'&&mode!=='login'" class="pad">
+          <div class="pbtn">
+            <button class="btn def" :disabled="!pad.trim()" @click="savePad">Enregistrer dans Docs</button>
+            <button class="btn" :disabled="!pad" @click="copy(pad,'Texte copié')">Copier</button>
+            <button class="btn" :disabled="!pad" @click="clearPad">{{ padArm ? 'Sûr ? Re-clique' : 'Vider' }}</button>
+          </div>
+          <textarea v-model="pad" @input="padInput" placeholder="Écris dans le vide… Rien n'est envoyé nulle part : ce brouillon reste sur cet appareil. Quand ça vaut le coup, « Enregistrer dans Docs »." aria-label="Bloc-notes"></textarea>
+          <p class="note">{{ padInfo }}</p>
+        </section>
+
         <section v-show="tab==='p'&&mode!=='login'" class="vault">
           <p v-if="mode==='loading'" class="empty">Chargement…</p>
           <p v-else-if="!cryptoOk" class="empty">Ton navigateur ne permet pas le chiffrement ici. Ouvre l'appli en https (GitHub Pages).</p>
@@ -467,6 +484,7 @@ ul{list-style:none;margin:0;padding:0}
     <button class="go" :aria-expanded="menu" aria-haspopup="menu" @click="menu=!menu"><img src="icon-192.png" alt=""><span>Planning</span></button>
     <button class="task-b" :aria-pressed="tab==='t'" @click="tab='t'"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="13" rx="1" fill="#fff"/><path d="M4 8.5l2 2 5-5" stroke="#21a121" stroke-width="2" fill="none"/></svg>Tâches</button>
     <button class="task-b" :aria-pressed="tab==='d'" @click="tab='d'"><svg viewBox="0 0 16 16"><path d="M2.5 1h8l3 3v11h-11z" fill="#fff"/><path d="M5 7h6M5 10h6" stroke="#7a8aa8"/></svg>Docs</button>
+    <button class="task-b" :aria-pressed="tab==='n'" @click="tab='n'"><svg viewBox="0 0 16 16"><rect x="2.5" y="2" width="11" height="13" rx="1" fill="#fff3a0"/><path d="M5 6h6M5 9h6M5 12h4" stroke="#b08a00"/></svg>Notes</button>
     <button class="task-b" :aria-pressed="tab==='p'" @click="tab='p'"><svg viewBox="0 0 16 16"><rect x="2.5" y="7" width="11" height="8" rx="1" fill="#ffc83c"/><path d="M5 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="1.6" fill="none"/></svg>MDP</button>
     <div class="tray"><span class="dot" :class="mode" :title="mode==='db'?'Synchronisé':mode==='local'?'Local':'…'"></span>{{ clock }}</div>
   </nav>
@@ -475,6 +493,7 @@ ul{list-style:none;margin:0;padding:0}
     <div class="sh2"><img src="icon-192.png" alt=""><div><b>Mon planning</b><small>{{ user || 'Mode local' }}</small></div></div>
     <button class="mi" role="menuitem" @click="goTab('t')"><svg class="ico"><use href="#i-task"/></svg>Tâches<small>{{ counts.open }}</small></button>
     <button class="mi" role="menuitem" @click="goTab('d')"><svg class="ico"><use href="#i-doc"/></svg>Docs<small>{{ Object.keys(docs).length }}</small></button>
+    <button class="mi" role="menuitem" @click="goTab('n')"><svg class="ico"><use href="#i-note"/></svg>Bloc-notes<small v-if="pad.trim()">brouillon</small></button>
     <button class="mi" role="menuitem" @click="goTab('p')"><svg class="ico"><use href="#i-lock"/></svg>Mots de passe</button>
     <div class="msep"></div>
     <button class="mi" role="menuitem" @click="menu=false;exportJson()"><svg class="ico"><use href="#i-export"/></svg>Exporter mes données</button>
@@ -498,7 +517,7 @@ window.PLANNING_CONFIG={
 <script>
 {
 const {createApp,reactive,toRefs,computed,inject,provide}=Vue;
-const VERSION='1.2.0',BUILD='2026-12-11';
+const VERSION='1.3.0',BUILD='2026-12-11';
 const CATS={cours:'Cours',stage:'Stage',taf:'Taf',perso:'Perso'};
 const CV={cours:'#245edb',stage:'#2e8b3a',taf:'#d77800',perso:'#b0307a'};
 const cv=k=>CV[k]||'';
@@ -582,7 +601,7 @@ function randomPass(n=20){
 const LSV='planning.vault.v1';
 
 const app=createApp({setup(){
-  const s=reactive({mode:'loading',tasks:{},docs:{},tab:'t',menu:false,max:false,fold:{done:true},theme:document.documentElement.dataset.theme||'light',newVer:'',filter:'',editing:null,draft:null,cur:null,ed:{title:'',body:'',tag:''},edState:'',
+  const s=reactive({mode:'loading',tasks:{},docs:{},tab:'t',pad:(()=>{try{return localStorage.getItem('planning.pad')||''}catch(e){return ''}})(),padArm:false,menu:false,max:false,fold:{done:true},theme:document.documentElement.dataset.theme||'light',newVer:'',filter:'',editing:null,draft:null,cur:null,ed:{title:'',body:'',tag:''},edState:'',
     form:{title:'',date:'',cat:''},clock:'',user:'',auth:{email:'',pass:'',err:'',busy:false,signup:false},toast:'',
     vault:{meta:null,raw:{},items:{},unlocked:false,master:'',master2:'',err:'',busy:false,q:'',draft:null,draftShow:false,show:{},delArm:null},newDoc:'',dq:'',dtag:'',read:false,clearArm:false,delArm:false,err:''});
   const isLate=t=>!!(t.date&&!t.done&&t.date.localeCompare(today())<0);
@@ -843,12 +862,27 @@ const app=createApp({setup(){
   const gkey=d=>{if(!d)return 'none';const n=Math.round((parse(d)-parse(today()))/864e5);return n<0?'late':n===0?'today':n===1?'tom':n<=7?'week':'later'};
   const groups=computed(()=>{s.clock;const m={};todo.value.forEach(t=>{(m[gkey(t.date)]=m[gkey(t.date)]||[]).push(t)});return GROUPS.filter(g=>m[g[0]]).map(g=>({k:g[0],n:g[1],items:m[g[0]]}))});
   const hue=str=>{let h=0;for(const c of String(str||''))h=(h*31+c.charCodeAt(0))%360;return h};
+  /* bloc-notes : brouillon local, enregistrable en doc */
+  const padInfo=computed(()=>{const b=s.pad.trim();const w=b?b.split(/\s+/).length:0;return w?w+' mot'+(w>1?'s':'')+' · '+s.pad.length+' caractères · brouillon gardé sur cet appareil':'Brouillon gardé sur cet appareil, jamais envoyé tant que tu ne l\'enregistres pas.'});
+  function padInput(){try{localStorage.setItem('planning.pad',s.pad)}catch(e){}}
+  function savePad(){
+    const b=s.pad.trim();if(!b||s.mode==='loading')return;
+    const first=b.split('\n').find(l=>l.trim())||'';
+    const title=first.replace(/^[#>*\-\s]+/,'').slice(0,40).trim()||'Note du '+new Date().toLocaleDateString('fr-FR');
+    const d={id:uid(),title,body:s.pad,tag:'Bloc-notes',created:Date.now(),updated:Date.now()};
+    s.docs[d.id]=d;write('d',d.id);s.pad='';padInput();say('Enregistré dans Docs');
+  }
+  let padT=null;
+  function clearPad(){
+    if(!s.padArm){s.padArm=true;clearTimeout(padT);padT=setTimeout(()=>s.padArm=false,3000);return}
+    s.padArm=false;s.pad='';padInput();
+  }
   function goTab(t){if(t==='d'&&s.cur)closeDoc();s.tab=t;s.menu=false}
   addEventListener('keydown',e=>{if(e.key==='Escape')s.menu=false});
 
   const api={s,today,CATS,cv,segments,dateLabel,isLate,toggle,del,startEdit,saveEdit,cancelEdit,openDoc};
   provide('api',api);
-  return {...toRefs(s),say,hue,groups,goTab,VERSION,BUILD,toggleTheme,checkUpdate,counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,docTags,snip,mdHtml,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
+  return {...toRefs(s),padInfo,padInput,savePad,clearPad,say,hue,groups,goTab,VERSION,BUILD,toggleTheme,checkUpdate,counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,docTags,snip,mdHtml,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
     fmtShort:t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 }});
 
