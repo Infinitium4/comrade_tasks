@@ -54,7 +54,9 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .fld:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--edge)}
 
 /* ---- fenêtre ---- */
-.win{max-width:940px;margin:0 auto;border:3px solid var(--edge);border-top:0;border-radius:10px 10px 0 0;background:var(--win);box-shadow:0 22px 60px #000b,0 0 0 1px #0005;animation:pop .3s ease-out;transition:max-width .25s}
+#snow{position:fixed;inset:0;z-index:1;pointer-events:none}
+#app{position:relative;z-index:2}
+.win{position:relative;z-index:2;max-width:940px;margin:0 auto;border:3px solid var(--edge);border-top:0;border-radius:10px 10px 0 0;background:var(--win);box-shadow:0 22px 60px #000b,0 0 0 1px #0005;animation:pop .3s ease-out;transition:max-width .25s}
 .win.max{max-width:none}
 .tb{height:36px;background:var(--title);border-radius:8px 8px 0 0;display:flex;align-items:center;gap:6px;padding:0 5px 0 9px;margin:0 -3px;border:1px solid var(--edge);border-bottom:0;box-shadow:inset 0 1px 0 #ffffff66}
 .tb .ic{width:22px;height:22px;flex:none;border-radius:5px;border:1px solid #fff8}
@@ -70,6 +72,9 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .ver{margin-left:auto}.who~.ver{margin-left:0}
 .menu .ver{font-size:12px;color:var(--mute);white-space:nowrap}
 .menu .ver.new{color:#fff;background:#d77800;border-radius:3px;font-weight:bold}
+.garland{display:flex;justify-content:space-between;gap:2px;padding:0 14px;position:relative;z-index:1;margin-bottom:-7px}
+.garland span{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 7px 2px var(--c);animation:twinkle 1.6s ease-in-out infinite}
+@keyframes twinkle{0%,45%{opacity:.3;transform:scale(.75)}70%{opacity:1;transform:scale(1.2)}100%{opacity:.3;transform:scale(.75)}}
 .body{padding:12px 12px 0}
 .tabs{display:flex;gap:3px;padding:0 6px;position:relative;z-index:1;overflow-x:auto}
 .tab{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;background:linear-gradient(180deg,var(--b1),var(--b3));color:var(--ink);cursor:pointer;margin-top:4px;white-space:nowrap;transition:filter .15s}
@@ -279,9 +284,10 @@ ul{list-style:none;margin:0;padding:0}
 </defs></svg>
 <div id="app" v-cloak>
   <div class="win" :class="{max}">
+    <div class="garland" v-if="xmasOn" aria-hidden="true"><span v-for="i in 20" :key="i" :style="{'--c':i%3===0?'#ffc83c':i%3===1?'#ff3b3b':'#3ddc3d','animation-delay':(i*0.13)+'s'}"></span></div>
     <div class="tb">
       <img class="ic" src="icon-192.png" alt="">
-      <b>Mon planning — {{ tab==='t' ? 'Tâches' : tab==='p' ? 'Mots de passe' : tab==='n' ? 'Bloc-notes' : (cur && docs[cur] ? (docs[cur].title || 'Sans titre') + '.txt' : 'Docs') }}</b>
+      <b><span v-if="xmasOn" aria-hidden="true">🎄 </span>Mon planning — {{ tab==='t' ? 'Tâches' : tab==='p' ? 'Mots de passe' : tab==='n' ? 'Bloc-notes' : (cur && docs[cur] ? (docs[cur].title || 'Sans titre') + '.txt' : 'Docs') }}</b>
       <button class="tbb" aria-label="Réduire" @click="say('Réduire ? Il y a du travail, camarade.')"><svg viewBox="0 0 11 11"><path d="M2 9h6"/></svg></button>
       <button class="tbb" :aria-label="max?'Restaurer':'Agrandir'" @click="max=!max"><svg viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8"/></svg></button>
       <button class="tbb cl" aria-label="Fermer" @click="say('Le planning ne se ferme pas.')"><svg viewBox="0 0 11 11"><path d="M2 2l7 7M9 2l-7 7"/></svg></button>
@@ -519,7 +525,8 @@ window.PLANNING_CONFIG={
 <script>
 {
 const {createApp,reactive,toRefs,computed,inject,provide}=Vue;
-const VERSION='1.3.1',BUILD='2026-12-11';
+const VERSION='1.4.0',BUILD='2026-12-11';
+const XMAS_CUTOFF=new Date(2027,0,1,0,0,0).getTime(); /* thème de Noël actif jusqu'au 1er janvier 00h — à retirer après les fêtes */
 const CATS={cours:'Cours',stage:'Stage',taf:'Taf',perso:'Perso'};
 const CV={cours:'#245edb',stage:'#2e8b3a',taf:'#d77800',perso:'#b0307a'};
 const cv=k=>CV[k]||'';
@@ -857,6 +864,7 @@ const app=createApp({setup(){
   }
   init();
   const tick=()=>{s.clock=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};tick();setInterval(tick,15000);
+  const xmasOn=computed(()=>{s.clock;return Date.now()<XMAS_CUTOFF});
   const counts=computed(()=>{s.clock;const a=Object.values(s.tasks),t=today(),open=a.filter(x=>!x.done);
     return {all:a.length,open:open.length,done:a.length-open.length,late:open.filter(x=>x.date&&x.date<t).length,today:open.filter(x=>x.date===t).length,soon:open.filter(x=>x.date>t).length,pct:a.length?Math.round((a.length-open.length)*100/a.length):0}});
   /* tâches rangées par échéance */
@@ -885,7 +893,7 @@ const app=createApp({setup(){
 
   const api={s,today,CATS,cv,segments,dateLabel,isLate,toggle,del,startEdit,saveEdit,cancelEdit,openDoc};
   provide('api',api);
-  return {...toRefs(s),padHtml,padInfo,padInput,savePad,clearPad,say,hue,groups,goTab,VERSION,BUILD,toggleTheme,checkUpdate,counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,docTags,snip,mdHtml,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
+  return {...toRefs(s),xmasOn,padHtml,padInfo,padInput,savePad,clearPad,say,hue,groups,goTab,VERSION,BUILD,toggleTheme,checkUpdate,counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,docTags,snip,mdHtml,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
     fmtShort:t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 }});
 
@@ -919,6 +927,79 @@ template:`<div class="row">
 app.mount('#app');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+</script>
+<script>
+/* ===== neige de Noël : indépendante de Vue, se désactive toute seule après le 1er janvier ===== */
+(function(){
+  const CUTOFF=new Date(2027,0,1,0,0,0).getTime();
+  const STEP=5; /* largeur d'un godet de congère, en px */
+  let canvas,ctx,flakes=[],pile=[],raf=null,mouse={x:-9999,y:-9999,t:0};
+  function spawn(y){
+    return {x:Math.random()*innerWidth,y:y==null?-Math.random()*innerHeight:y,r:1+Math.random()*2.4,vy:.35+Math.random()*1,a:Math.random()*7,sp:.4+Math.random()*.8};
+  }
+  function resize(){
+    const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);canvas.style.width=w+'px';canvas.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.ceil(w/STEP)+2,old=pile;pile=new Array(n).fill(0);
+    for(let i=0;i<Math.min(old.length,n);i++)pile[i]=old[i];
+    const want=Math.min(170,Math.round(w*h/13000));
+    while(flakes.length<want)flakes.push(spawn());
+    flakes.length=Math.min(flakes.length,want);
+  }
+  function onMove(e){const p=e.touches?e.touches[0]:e;if(!p)return;mouse.x=p.clientX;mouse.y=p.clientY;mouse.t=Date.now()}
+  function pileAt(x){const i=Math.max(0,Math.min(pile.length-1,Math.round(x/STEP)));return pile[i]||0}
+  function addPile(x,amt){const i=Math.round(x/STEP);for(let k=-2;k<=2;k++){const j=i+k;if(j>=0&&j<pile.length)pile[j]=Math.min(130,pile[j]+amt*(k===0?1:.35))}}
+  function pushSnow(baseline){
+    if(Date.now()-mouse.t>200)return; /* la souris ne bouge plus : on arrête de pousser */
+    const mi=Math.round(mouse.x/STEP),range=24;
+    for(let k=-range;k<=range;k++){
+      const j=mi+k;if(j<0||j>=pile.length||pile[j]<=0)continue;
+      const surf=baseline-pile[j];
+      if(mouse.y<surf-16||mouse.y>baseline+50)continue;
+      const take=Math.min(pile[j],(1-Math.abs(k)/range)*2.4);
+      pile[j]-=take;
+      const dest=j+(k<0?-1:1)*(range+3);
+      if(dest>=0&&dest<pile.length)pile[dest]+=take*.7;
+    }
+  }
+  function tick(){
+    const w=innerWidth,h=innerHeight,bar=document.querySelector('.bar');
+    const baseline=bar?bar.getBoundingClientRect().top:h;
+    ctx.clearRect(0,0,w,h);
+    pushSnow(baseline);
+    ctx.fillStyle='#fff';
+    for(const f of flakes){
+      f.a+=.02;f.y+=f.vy*f.sp;f.x+=Math.sin(f.a)*.5;
+      if(Date.now()-mouse.t<200){const dx=f.x-mouse.x,dy=f.y-mouse.y,d2=dx*dx+dy*dy;if(d2<3600){const d=Math.sqrt(d2)||1;f.x+=dx/d*2.2;f.y-=.4}}
+      const floor=baseline-pileAt(f.x);
+      if(f.y+f.r>=floor){addPile(f.x,f.r*1.3);Object.assign(f,spawn(-10-Math.random()*60));continue}
+      if(f.x<-10)f.x=w+10;else if(f.x>w+10)f.x=-10;
+      ctx.globalAlpha=.5+f.r/5;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.3);ctx.fill();
+    }
+    ctx.globalAlpha=1;ctx.beginPath();ctx.moveTo(0,baseline);
+    for(let i=0;i<pile.length;i++)ctx.lineTo(i*STEP,baseline-pile[i]);
+    ctx.lineTo(w,baseline);ctx.closePath();ctx.fill();
+    raf=requestAnimationFrame(tick);
+  }
+  function start(){
+    if(canvas)return;
+    canvas=document.createElement('canvas');canvas.id='snow';document.body.appendChild(canvas);
+    ctx=canvas.getContext('2d');resize();
+    addEventListener('resize',resize);
+    addEventListener('pointermove',onMove,{passive:true});
+    addEventListener('pointerdown',onMove,{passive:true});
+    addEventListener('touchmove',onMove,{passive:true});
+    raf=requestAnimationFrame(tick);
+  }
+  function stop(){
+    if(!canvas)return;
+    cancelAnimationFrame(raf);removeEventListener('resize',resize);removeEventListener('pointermove',onMove);removeEventListener('pointerdown',onMove);removeEventListener('touchmove',onMove);
+    canvas.remove();canvas=null;flakes=[];pile=[];
+  }
+  function check(){Date.now()<CUTOFF?start():stop()}
+  check();setInterval(check,5*60000);
+})();
 </script>
 </body>
 </html>
