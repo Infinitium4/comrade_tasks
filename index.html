@@ -92,7 +92,7 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .login .msg{color:var(--red);font-size:14px;margin:0}
 .login .sw{border:0;background:none;color:var(--link);text-decoration:underline;cursor:pointer;min-height:36px;padding:0}
 .note{font-size:13px;color:var(--mute);margin:0}
-.pbtn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pbtn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.pbtn .seg{margin-left:auto}
 .pad textarea{display:block;width:100%;min-height:52vh;padding:0 14px;border:1px solid var(--field);border-radius:4px;color:var(--ink);resize:vertical;font:15px/26px "Lucida Console",Consolas,monospace;background:var(--card) repeating-linear-gradient(transparent 0 25px,var(--line2) 25px 26px);background-attachment:local;box-shadow:inset 3px 0 0 #e0203a33}
 .pad textarea:focus{outline:2px solid var(--gold);outline-offset:0}
 .pad .note{margin-top:6px}
@@ -406,8 +406,10 @@ ul{list-style:none;margin:0;padding:0}
             <button class="btn def" :disabled="!pad.trim()" @click="savePad">Enregistrer dans Docs</button>
             <button class="btn" :disabled="!pad" @click="copy(pad,'Texte copié')">Copier</button>
             <button class="btn" :disabled="!pad" @click="clearPad">{{ padArm ? 'Sûr ? Re-clique' : 'Vider' }}</button>
+            <div class="seg"><button class="btn" :aria-pressed="!padRead" @click="padRead=false">Écrire</button><button class="btn" :aria-pressed="padRead" @click="padRead=true">Lire</button></div>
           </div>
-          <textarea v-model="pad" @input="padInput" placeholder="Écris dans le vide… Rien n'est envoyé nulle part : ce brouillon reste sur cet appareil. Quand ça vaut le coup, « Enregistrer dans Docs »." aria-label="Bloc-notes"></textarea>
+          <div v-if="padRead" class="md" v-html="padHtml"></div>
+          <textarea v-else v-model="pad" @input="padInput" placeholder="Écris dans le vide… en Markdown si tu veux (# titre, **gras**, - liste, [ ] case, ``` code ```). Rien n'est envoyé nulle part : ce brouillon reste sur cet appareil. Quand ça vaut le coup, « Enregistrer dans Docs »." aria-label="Bloc-notes"></textarea>
           <p class="note">{{ padInfo }}</p>
         </section>
 
@@ -517,7 +519,7 @@ window.PLANNING_CONFIG={
 <script>
 {
 const {createApp,reactive,toRefs,computed,inject,provide}=Vue;
-const VERSION='1.3.0',BUILD='2026-12-11';
+const VERSION='1.3.1',BUILD='2026-12-11';
 const CATS={cours:'Cours',stage:'Stage',taf:'Taf',perso:'Perso'};
 const CV={cours:'#245edb',stage:'#2e8b3a',taf:'#d77800',perso:'#b0307a'};
 const cv=k=>CV[k]||'';
@@ -601,7 +603,7 @@ function randomPass(n=20){
 const LSV='planning.vault.v1';
 
 const app=createApp({setup(){
-  const s=reactive({mode:'loading',tasks:{},docs:{},tab:'t',pad:(()=>{try{return localStorage.getItem('planning.pad')||''}catch(e){return ''}})(),padArm:false,menu:false,max:false,fold:{done:true},theme:document.documentElement.dataset.theme||'light',newVer:'',filter:'',editing:null,draft:null,cur:null,ed:{title:'',body:'',tag:''},edState:'',
+  const s=reactive({mode:'loading',tasks:{},docs:{},tab:'t',pad:(()=>{try{return localStorage.getItem('planning.pad')||''}catch(e){return ''}})(),padArm:false,padRead:false,menu:false,max:false,fold:{done:true},theme:document.documentElement.dataset.theme||'light',newVer:'',filter:'',editing:null,draft:null,cur:null,ed:{title:'',body:'',tag:''},edState:'',
     form:{title:'',date:'',cat:''},clock:'',user:'',auth:{email:'',pass:'',err:'',busy:false,signup:false},toast:'',
     vault:{meta:null,raw:{},items:{},unlocked:false,master:'',master2:'',err:'',busy:false,q:'',draft:null,draftShow:false,show:{},delArm:null},newDoc:'',dq:'',dtag:'',read:false,clearArm:false,delArm:false,err:''});
   const isLate=t=>!!(t.date&&!t.done&&t.date.localeCompare(today())<0);
@@ -864,6 +866,7 @@ const app=createApp({setup(){
   const hue=str=>{let h=0;for(const c of String(str||''))h=(h*31+c.charCodeAt(0))%360;return h};
   /* bloc-notes : brouillon local, enregistrable en doc */
   const padInfo=computed(()=>{const b=s.pad.trim();const w=b?b.split(/\s+/).length:0;return w?w+' mot'+(w>1?'s':'')+' · '+s.pad.length+' caractères · brouillon gardé sur cet appareil':'Brouillon gardé sur cet appareil, jamais envoyé tant que tu ne l\'enregistres pas.'});
+  const padHtml=computed(()=>s.pad.trim()?md(s.pad):'<p>Rien à lire pour l\'instant.</p>');
   function padInput(){try{localStorage.setItem('planning.pad',s.pad)}catch(e){}}
   function savePad(){
     const b=s.pad.trim();if(!b||s.mode==='loading')return;
@@ -882,7 +885,7 @@ const app=createApp({setup(){
 
   const api={s,today,CATS,cv,segments,dateLabel,isLate,toggle,del,startEdit,saveEdit,cancelEdit,openDoc};
   provide('api',api);
-  return {...toRefs(s),padInfo,padInput,savePad,clearPad,say,hue,groups,goTab,VERSION,BUILD,toggleTheme,checkUpdate,counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,docTags,snip,mdHtml,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
+  return {...toRefs(s),padHtml,padInfo,padInput,savePad,clearPad,say,hue,groups,goTab,VERSION,BUILD,toggleTheme,checkUpdate,counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,docTags,snip,mdHtml,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
     fmtShort:t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 }});
 
