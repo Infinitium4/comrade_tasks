@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon planning</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c8102e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: nostalgique, bureau d'ordi familial vers 2003, mais propre et pratique
+   IDEA: une fenêtre d'application posée sur un bureau, avec sa barre des tâches
+   PICTURE: la fenêtre elle-même : barre de titre bleue brillante, corps gris-beige, liste blanche
+   COLOUR and TYPE: bleu royal brillant, beige système #ece9d8, blanc, accents orange et vert ; Tahoma/Verdana
+   LAYOUT: fond de bureau plein écran, une fenêtre centrée, barre des tâches fixée en bas */
+:root{color-scheme:light;--win:#ece9d8;--blue:#0a246a;--title:linear-gradient(180deg,#ff6a55 0%,#d8142c 8%,#c8102e 40%,#e0203a 88%,#e0203a 93%,#d01a32 95%,#9c0c20 96%,#9c0c20);--edge:#8e0c1c;--gold:#ffc83c;--field:#7f9db9;--sel:#b81a26;--ink:#000;--mute:#5a5a5a;--red:#c4161c}
+:root[data-theme=dark]{--win:#d6d2c2}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;color:var(--ink);font:15px/1.45 Tahoma,Verdana,"Segoe UI",sans-serif;padding:24px 12px 64px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 61.8,37.6 97,37.6 68.6,58.4 79.4,92 50,71.6 20.6,92 31.4,58.4 3,37.6 38.2,37.6' fill='%23ffc83c' opacity='.13'/%3E%3C/svg%3E") right -60px bottom 10px/min(70vw,520px) no-repeat fixed,radial-gradient(120% 70% at 20% 0%,#ec5a4a 0%,transparent 60%),radial-gradient(90% 60% at 100% 100%,#5e0812 0%,transparent 70%),linear-gradient(160deg,#c62a2a 0%,#a3141f 45%,#6e0a14 100%) fixed;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+input,select,textarea{font-size:16px}
+:focus-visible{outline:1px dotted #000;outline-offset:2px}
+[v-cloak]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.btn{min-height:44px;padding:0 16px;border:1px solid #003c74;border-radius:3px;background:linear-gradient(180deg,#fff 0%,#ecebe6 86%,#d6d0c5 100%);cursor:pointer;color:#000;white-space:nowrap}
+.btn:hover{box-shadow:inset 0 0 0 2px #f8b636}
+.btn:active{background:linear-gradient(180deg,#cdcac3,#e3e2da)}
+.btn.def{box-shadow:inset 0 0 0 1px #91a7d0,inset 0 0 0 2px #c4d3ee;font-weight:bold}
+.btn.def:hover{box-shadow:inset 0 0 0 2px #f8b636}
+.fld{min-height:44px;border:1px solid var(--field);background:#fff;padding:0 8px;border-radius:0}
+</style>
+<style>
+.win{max-width:760px;margin:0 auto;border:3px solid var(--edge);border-top:0;border-radius:8px 8px 0 0;background:var(--win);box-shadow:4px 6px 18px #0006}
+.tb{height:34px;background:var(--title);border-radius:7px 7px 0 0;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;margin:0 -3px;border:1px solid var(--edge);border-bottom:0}
+.tb .ic{width:18px;height:18px;flex:none}
+.tb b{flex:1;color:#fff;font:bold 15px Trebuchet MS,Tahoma,sans-serif;text-shadow:1px 1px #5a0610;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbb{width:24px;height:24px;border:1px solid #fff;border-radius:3px;background:linear-gradient(180deg,#f0604c,#c41a2c);display:grid;place-items:center;flex:none}
+.tbb svg{width:11px;height:11px;stroke:#fff;stroke-width:2;fill:none}
+.tbb.cl{background:linear-gradient(180deg,#8e1a22,#5c0a12)}
+.menu{display:flex;align-items:center;gap:2px;padding:2px 6px;font-size:14px;border-bottom:1px solid #c5c2b2}
+.menu button{min-height:32px;border:0;background:none;padding:0 10px;cursor:pointer;font-size:14px}
+.menu button:hover{background:var(--sel);color:#fff}
+.menu .who{margin-left:auto;padding:6px 8px;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.login{max-width:340px;margin:30px auto;display:grid;gap:10px}
+.login h2{margin:0;font-size:18px}
+.login label{display:grid;gap:3px;font-size:14px}
+.login .row2{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.login .msg{color:var(--red);font-size:14px;margin:0}
+.login .sw{border:0;background:none;color:#a50c24;text-decoration:underline;cursor:pointer;min-height:36px;padding:0}
+.body{padding:12px}
+.tabs{display:flex;gap:2px;padding-left:4px;position:relative;z-index:1;overflow-x:auto}
+.tab{min-height:40px;padding:0 18px;border:1px solid #919b9c;border-bottom:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#fff,#ecebe5);cursor:pointer;margin-top:3px}
+.tab[aria-selected=true]{background:#fcfcfe;border-top:3px solid #ffc83c;margin-top:0;margin-bottom:-1px;padding-bottom:1px;font-weight:bold}
+.panel{background:#fcfcfe;border:1px solid #919b9c;padding:14px;min-height:360px}
+.status{display:flex;border-top:1px solid #c5c2b2;font-size:13px}
+.status span{padding:4px 10px;border-right:1px solid #c5c2b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status span:last-child{flex:1;border:0}
+@media(max-width:560px){
+  body{padding:0 0 calc(56px + env(safe-area-inset-bottom));background-attachment:scroll}
+  .win{border-radius:0;border-width:0;min-height:calc(100vh - 56px - env(safe-area-inset-bottom));min-height:calc(100dvh - 56px - env(safe-area-inset-bottom));display:flex;flex-direction:column;box-shadow:none}
+  .tb{border-radius:0;margin:0;padding-top:env(safe-area-inset-top);height:calc(40px + env(safe-area-inset-top))}
+  .tb .tbb{display:none}
+  .menu{overflow-x:auto}.menu .who{display:none}
+  .body{padding:6px;flex:1;display:flex;flex-direction:column}
+  .tabs{display:none}
+  .panel{padding:10px;flex:1;min-height:0;border-radius:0}
+  .status{font-size:12px}.status span:nth-child(2){display:none}
+}
+</style>
+<style>
+.addf{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;margin-bottom:12px}
+.addf .main{min-height:40px}
+.two{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:560px){.addf:not(.two){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addf:not(.two) .main{grid-column:1/-1}.addf:not(.two) .btn{grid-column:1/-1}}
+.filt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px;font-size:14px}
+.chip{min-height:32px;border:0;background:none;padding:0 2px;cursor:pointer;color:#a50c24;text-decoration:underline}
+.chip[aria-pressed=true]{color:#000;font-weight:bold;text-decoration:none}
+.chip[aria-pressed=true]::before{content:"★ ";color:#d99a00}
+ul{list-style:none;margin:0;padding:0}
+.list{border:1px solid var(--field);background:#fff}
+.task{border-bottom:1px dotted #c9c6b8}
+.task:last-child{border-bottom:0}
+.row{display:flex;align-items:flex-start;gap:4px;min-height:48px}
+.row:hover{background:#fdf1ef}
+.chk{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer;flex:none}
+.chk span{width:18px;height:18px;border:1px solid #1c5180;background:linear-gradient(135deg,#dcdcd7,#fff);display:grid;place-items:center}
+.chk svg{width:13px;height:13px;fill:none;stroke:#21a121;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.done .chk svg{opacity:1}
+.t{flex:1;overflow-wrap:anywhere;padding:11px 0 8px;cursor:default}
+.done .t{color:var(--mute)}.done .tx{text-decoration:line-through}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:13px;color:var(--mute);margin-top:2px}
+.meta .cat{color:#fff;background:var(--c);padding:0 6px;border-radius:2px;font-size:12px}
+.meta .late{color:var(--red);font-weight:bold}
+.lk{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#0033cc;background:none;border:0;padding:0;margin:0 6px 0 0;text-decoration:underline;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline;cursor:pointer}
+.lk:hover{color:#f60}
+.lk.yt{color:#c4161c}
+.lk svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+.lk.yt svg{fill:currentColor;stroke:none}
+.x{width:44px;height:44px;border:0;background:none;color:#888;font-size:20px;cursor:pointer;flex:none}
+.x:hover{color:var(--red)}
+.edit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px 12px 48px;background:#f4f3ee;border-top:1px dotted #c9c6b8}
+.edit .full{grid-column:1/-1}
+.edit .fld{width:100%}
+.edit .acts{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+@media(max-width:560px){.edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-left:10px}.edit .dsel{grid-column:1/-1}}
+fieldset{border:1px solid #d0d0bf;border-radius:4px;margin:18px 0 0;padding:8px 10px 10px}
+legend{color:#a50c24;padding:0 4px}
+.lbl{display:flex;justify-content:flex-end;margin-bottom:6px}
+.clr{min-height:32px;border:0;background:none;color:#a50c24;text-decoration:underline;cursor:pointer;font-size:13px}
+.empty{color:var(--mute);padding:16px 12px;margin:0}
+</style>
+<style>
+.dl{border:1px solid var(--field);background:#fff}
+.dl li{border-bottom:1px dotted #c9c6b8}.dl li:last-child{border:0}
+.doc{width:100%;text-align:left;border:0;background:none;padding:8px 10px;cursor:pointer;display:flex;gap:10px;align-items:center;min-height:52px}
+.doc:hover,.doc:focus-visible{background:var(--sel);color:#fff}
+.doc:hover small,.doc:focus-visible small{color:#ffd9d4}
+.doc .n{flex:none;width:28px;height:32px}
+.doc b{display:block;font-weight:normal}
+.doc small{color:var(--mute);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back{min-height:36px;border:0;background:none;color:#a50c24;text-decoration:underline;padding:0;cursor:pointer}
+.ed .tt{width:100%;margin:6px 0 8px;font-weight:bold}
+.ed textarea{width:100%;min-height:50vh;font:15px/1.5 "Lucida Console",Consolas,monospace;border:1px solid var(--field);background:#fff;padding:8px;resize:vertical}
+.ed .links{margin-top:6px}
+.ed .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:0}
+.vbar{display:flex;gap:6px;margin-bottom:10px}.vbar input{flex:1}
+.vform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;margin-bottom:12px;background:#f4f3ee;border:1px solid #d0d0bf;border-radius:4px}
+.vform label{display:grid;gap:3px;font-size:14px}.vform .full,.vform .acts{grid-column:1/-1}
+.vform textarea{padding:8px;min-height:60px;resize:vertical}
+.vform .acts{display:flex;gap:6px;justify-content:flex-end}
+.pw{display:flex;gap:4px}.pw input{flex:1;font-family:"Lucida Console",Consolas,monospace}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border-bottom:1px dotted #c9c6b8}
+.sec:last-child{border-bottom:0}
+.sh b{display:block;overflow-wrap:anywhere}.sh small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.pv{align-self:center;font:14px "Lucida Console",Consolas,monospace;background:#f4f3ee;padding:4px 8px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.btn.sm{min-height:36px;padding:0 10px;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}
+.btn.red{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#ffffe1;border:1px solid #000;padding:6px 12px;font-size:14px;box-shadow:2px 2px 0 #0004;transition:.2s;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:560px){.vform{grid-template-columns:minmax(0,1fr)}.pv{grid-column:1/-1;max-width:none}.vbar{flex-wrap:wrap}.vbar input{flex:1 1 100%}.vbar .btn{flex:1}.sa .btn.sm{flex:1 1 auto;min-height:40px}}
+</style>
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 0 0 0;background:linear-gradient(180deg,#a3141f 0%,#e8463a 4%,#b81a26 10%,#c21e2b 90%,#7a0b16 100%);z-index:5}
+.go{height:100%;display:flex;align-items:center;gap:6px;padding:0 18px 0 12px;border:0;border-radius:0 10px 10px 0;background:linear-gradient(180deg,#4a4a4a,#262626 60%,#111);color:var(--gold);font:italic bold 17px Trebuchet MS,Tahoma,sans-serif;text-shadow:1px 1px #000;box-shadow:inset -2px 0 4px #0008}
+.go svg{width:20px;height:20px}
+.task-b{height:32px;min-width:0;max-width:190px;flex:0 1 190px;border:1px solid #7a0b16;border-radius:3px;background:linear-gradient(180deg,#e0453a,#c42430);color:#fff;display:flex;align-items:center;gap:6px;padding:0 10px;cursor:pointer;white-space:nowrap;overflow:hidden;font-size:13px}
+.task-b[aria-pressed=true]{background:linear-gradient(180deg,#9a0f1c,#86101a);box-shadow:inset 1px 1px 3px #3a0308}
+.task-b svg{width:16px;height:16px;flex:none}
+.tray{margin-left:auto;height:100%;display:flex;align-items:center;padding:0 14px;background:linear-gradient(180deg,#5c0a12,#8e1220 10%,#7e0f1c 90%,#5c0a12);border-left:1px solid #3a0308;color:#fff;font-size:13px;white-space:nowrap}
+.bar{padding-bottom:env(safe-area-inset-bottom);height:calc(44px + env(safe-area-inset-bottom))}
+@media(max-width:560px){
+  .bar{height:calc(56px + env(safe-area-inset-bottom));gap:4px}
+  .go{padding:0 12px}.go span{display:none}
+  .task-b{flex:1 1 0;max-width:none;height:44px;flex-direction:column;justify-content:center;gap:1px;padding:0 4px;font-size:12px}
+  .task-b svg{width:18px;height:18px}
+  .tray{padding:0 8px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div id="app" v-cloak>
+  <div class="win">
+    <div class="tb">
+      <svg class="ic" viewBox="0 0 100 100"><polygon points="50,4 61.8,37.6 97,37.6 68.6,58.4 79.4,92 50,71.6 20.6,92 31.4,58.4 3,37.6 38.2,37.6" fill="#ffc83c" stroke="#7a0b16" stroke-width="5"/></svg>
+      <b>Mon planning — {{ tab==='t' ? 'Tâches' : tab==='p' ? 'Mots de passe' : (cur && docs[cur] ? (docs[cur].title || 'Sans titre') + '.txt' : 'Docs') }}</b>
+      <span class="tbb" aria-hidden="true"><svg viewBox="0 0 11 11"><path d="M2 9h6"/></svg></span>
+      <span class="tbb" aria-hidden="true"><svg viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8"/></svg></span>
+      <span class="tbb cl" aria-hidden="true"><svg viewBox="0 0 11 11"><path d="M2 2l7 7M9 2l-7 7"/></svg></span>
+    </div>
+    <div class="menu">
+      <button @click="exportJson">Exporter</button>
+      <button @click="$refs.imp.click()">Importer</button><input ref="imp" type="file" accept=".json,application/json" hidden @change="importJson">
+      <button v-if="user" @click="logout">Déconnexion</button>
+      <span class="who" v-if="user">{{ user }}</span>
+    </div>
+    <div class="body">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" :aria-selected="tab==='t'" @click="tab='t'">Tâches</button>
+        <button class="tab" role="tab" :aria-selected="tab==='d'" @click="tab='d'">Docs</button>
+        <button class="tab" role="tab" :aria-selected="tab==='p'" @click="tab='p'">Mots de passe</button>
+      </div>
+      <div class="panel">
+
+        <form v-if="mode==='login'" class="login" @submit.prevent="login">
+          <h2>{{ auth.signup ? 'Créer ton compte' : 'Connexion' }}</h2>
+          <label>Email<input class="fld" type="email" v-model="auth.email" autocomplete="email" required></label>
+          <label>Mot de passe<input class="fld" type="password" v-model="auth.pass" :autocomplete="auth.signup?'new-password':'current-password'" minlength="6" required></label>
+          <p class="msg" v-if="auth.err">{{ auth.err }}</p>
+          <div class="row2">
+            <button type="button" class="sw" @click="auth.signup=!auth.signup;auth.err=''">{{ auth.signup ? "J'ai déjà un compte" : 'Créer un compte' }}</button>
+            <button class="btn def" :disabled="auth.busy">{{ auth.busy ? '…' : (auth.signup ? 'Créer' : 'Se connecter') }}</button>
+          </div>
+        </form>
+
+        <section v-show="tab==='t'&&mode!=='login'">
+          <form class="addf" @submit.prevent="addTask">
+            <input class="fld main" v-model="form.title" placeholder="Nouvelle tâche… (tu peux coller un lien)" aria-label="Nouvelle tâche" required>
+            <input class="fld" type="date" v-model="form.date" aria-label="Date (optionnel)">
+            <select class="fld" v-model="form.cat" aria-label="Catégorie">
+              <option value="">Catégorie</option>
+              <option v-for="(n,k) in CATS" :key="k" :value="k">{{ n }}</option>
+            </select>
+            <button class="btn def">Ajouter</button>
+          </form>
+
+          <div class="filt">
+            <span>Afficher :</span>
+            <button class="chip" :aria-pressed="filter===''" @click="setFilter('')">Tout</button>
+            <button v-for="(n,k) in CATS" :key="k" class="chip" :aria-pressed="filter===k" @click="setFilter(k)">{{ n }}</button>
+          </div>
+
+          <p v-if="mode==='loading'" class="empty">Chargement…</p>
+          <template v-else>
+            <ul class="list">
+              <li v-for="t in todo" :key="t.id" class="task" :style="t.cat?{'--c':cv(t.cat)}:null">
+                <task-row :t="t"></task-row>
+              </li>
+              <li v-if="!todo.length" class="empty">{{ filtered.length ? 'Tout est fait. Le plan est rempli.' : 'Aucune tâche pour l\'instant.' }}</li>
+            </ul>
+
+            <fieldset v-if="done.length">
+              <legend>Fait ({{ done.length }})</legend>
+              <div class="lbl"><button class="clr" @click="clearDone">{{ clearArm ? 'Sûr ? Re-clique pour vider' : 'Vider les tâches faites' }}</button></div>
+              <ul class="list">
+                <li v-for="t in done" :key="t.id" class="task done" :style="t.cat?{'--c':cv(t.cat)}:null">
+                  <task-row :t="t"></task-row>
+                </li>
+              </ul>
+            </fieldset>
+          </template>
+        </section>
+
+        <section v-show="tab==='d'&&mode!=='login'">
+          <div v-if="!cur">
+            <form class="addf two" @submit.prevent="addDoc">
+              <input class="fld main" v-model="newDoc" placeholder="Nom du nouveau doc…" aria-label="Titre du doc" required>
+              <button class="btn def">Nouveau</button>
+            </form>
+            <p v-if="mode==='loading'" class="empty">Chargement…</p>
+            <ul v-else class="dl">
+              <li v-for="d in docList" :key="d.id">
+                <button class="doc" @click="openDoc(d.id)">
+                  <svg class="n" viewBox="0 0 28 32"><path d="M3 1h15l7 7v23H3z" fill="#fff" stroke="#6b7c99"/><path d="M18 1v7h7" fill="#dfe6f2" stroke="#6b7c99"/><path d="M7 14h14M7 18h14M7 22h10" stroke="#9aa8c0"/></svg>
+                  <span><b>{{ d.title || 'Sans titre' }}.txt</b><small>Modifié le {{ fmtShort(d.updated||d.created) }} · {{ (d.body||'').slice(0,60) }}</small></span>
+                </button>
+              </li>
+              <li v-if="!docList.length" class="empty">Aucun doc pour l'instant.</li>
+            </ul>
+          </div>
+          <div v-else class="ed">
+            <button class="back" @click="closeDoc">← Retour aux docs</button>
+            <input class="fld tt" v-model="ed.title" @input="editDoc" aria-label="Titre du doc">
+            <textarea v-model="ed.body" @input="editDoc" placeholder="Écris ici… Les liens que tu colles apparaissent en dessous, cliquables."></textarea>
+            <div class="links"><link-chip v-for="(u,i) in edLinks" :key="i" :u="u"></link-chip></div>
+            <div class="foot"><span>{{ edState }}</span><button class="btn" @click="delDoc">{{ delArm ? 'Sûr ? Re-clique' : 'Supprimer le doc' }}</button></div>
+          </div>
+        </section>
+
+        <section v-show="tab==='p'&&mode!=='login'" class="vault">
+          <p v-if="mode==='loading'" class="empty">Chargement…</p>
+          <p v-else-if="!cryptoOk" class="empty">Ton navigateur ne permet pas le chiffrement ici. Ouvre l'appli en https (GitHub Pages).</p>
+
+          <form v-else-if="!vault.meta" class="login" @submit.prevent="vaultSetup">
+            <h2>Créer ton coffre</h2>
+            <p class="note">Choisis un <b>mot de passe maître</b>. Il chiffre tes mots de passe sur ton appareil avant l'envoi : Supabase ne voit que du charabia. <b>Si tu l'oublies, tout est perdu</b>, personne ne peut le récupérer.</p>
+            <label>Mot de passe maître (10 caractères min.)<input class="fld" type="password" v-model="vault.master" minlength="10" autocomplete="new-password" required></label>
+            <label>Confirme<input class="fld" type="password" v-model="vault.master2" minlength="10" autocomplete="new-password" required></label>
+            <p class="msg" v-if="vault.err">{{ vault.err }}</p>
+            <div class="row2"><span></span><button class="btn def" :disabled="vault.busy">{{ vault.busy ? 'Chiffrement…' : 'Créer le coffre' }}</button></div>
+          </form>
+
+          <form v-else-if="!vault.unlocked" class="login" @submit.prevent="vaultUnlock">
+            <h2>Coffre verrouillé</h2>
+            <label>Mot de passe maître<input class="fld" type="password" v-model="vault.master" autocomplete="current-password" required></label>
+            <p class="msg" v-if="vault.err">{{ vault.err }}</p>
+            <div class="row2"><span class="note">Se verrouille après 5 min sans activité.</span><button class="btn def" :disabled="vault.busy">{{ vault.busy ? '…' : 'Déverrouiller' }}</button></div>
+          </form>
+
+          <template v-else>
+            <div class="vbar">
+              <input class="fld" type="search" v-model="vault.q" placeholder="Rechercher un site…" aria-label="Rechercher">
+              <button class="btn def" @click="vaultNew">Ajouter</button>
+              <button class="btn" @click="vaultLock">Verrouiller</button>
+            </div>
+
+            <form v-if="vault.draft" class="vform" @submit.prevent="vaultSave">
+              <label class="full">Site / appli<input class="fld" v-model="vault.draft.site" required></label>
+              <label>Identifiant / email<input class="fld" v-model="vault.draft.user" autocomplete="off"></label>
+              <label>Mot de passe
+                <span class="pw"><input class="fld" :type="vault.draftShow?'text':'password'" v-model="vault.draft.pass" autocomplete="new-password" spellcheck="false">
+                <button type="button" class="btn" @click="vault.draftShow=!vault.draftShow">{{ vault.draftShow ? 'Cacher' : 'Voir' }}</button>
+                <button type="button" class="btn" @click="genPass">Générer</button></span>
+              </label>
+              <label class="full">Adresse du site<input class="fld" v-model="vault.draft.url" placeholder="https://…" inputmode="url"></label>
+              <label class="full">Note<textarea class="fld" v-model="vault.draft.note" rows="2"></textarea></label>
+              <div class="acts"><button type="button" class="btn" @click="vault.draft=null">Annuler</button><button class="btn def">Enregistrer</button></div>
+            </form>
+
+            <ul class="list">
+              <li v-for="it in vaultList" :key="it.id" class="sec">
+                <div class="sh"><b>{{ it.site }}</b><small v-if="it.user">{{ it.user }}</small></div>
+                <code class="pv">{{ vault.show[it.id] ? it.pass : '••••••••••' }}</code>
+                <div class="sa">
+                  <button v-if="it.user" class="btn sm" @click="copy(it.user,'Identifiant copié')">Copier l'id</button>
+                  <button class="btn sm" @click="copy(it.pass,'Mot de passe copié')">Copier le mdp</button>
+                  <button class="btn sm" @click="vault.show[it.id]=!vault.show[it.id]">{{ vault.show[it.id] ? 'Cacher' : 'Voir' }}</button>
+                  <a v-if="safeUrl(it.url)" class="btn sm" :href="safeUrl(it.url)" target="_blank" rel="noopener">Ouvrir</a>
+                  <button class="btn sm" @click="vaultEdit(it)">Modifier</button>
+                  <button class="btn sm red" @click="vaultDel(it)">{{ vault.delArm===it.id ? 'Sûr ?' : 'Suppr.' }}</button>
+                </div>
+              </li>
+              <li v-if="!vaultList.length" class="empty">{{ vault.q ? 'Rien trouvé.' : 'Aucun mot de passe enregistré.' }}</li>
+            </ul>
+          </template>
+        </section>
+
+      </div>
+    </div>
+    <div class="toast" :class="{on:toast}" role="status">{{ toast }}</div>
+    <div class="status">
+      <span>{{ counts.all }} tâche{{ counts.all>1?'s':'' }} · {{ counts.done }} faite{{ counts.done>1?'s':'' }}</span>
+      <span v-if="counts.late" style="color:#c4161c">{{ counts.late }} en retard</span>
+      <span>{{ mode==='db' ? 'Synchronisé avec Supabase' : mode==='local' ? 'Enregistré dans ce navigateur' : mode==='login' ? 'Non connecté' : 'Chargement…' }}{{ err }}</span>
+    </div>
+  </div>
+
+  <nav class="bar">
+    <button class="go" @click="tab='t';cur=null"><svg viewBox="0 0 100 100"><polygon points="50,4 61.8,37.6 97,37.6 68.6,58.4 79.4,92 50,71.6 20.6,92 31.4,58.4 3,37.6 38.2,37.6" fill="#ffc83c"/></svg><span>Planning</span></button>
+    <button class="task-b" :aria-pressed="tab==='t'" @click="tab='t'"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="13" rx="1" fill="#fff"/><path d="M4 8.5l2 2 5-5" stroke="#21a121" stroke-width="2" fill="none"/></svg>Tâches</button>
+    <button class="task-b" :aria-pressed="tab==='d'" @click="tab='d'"><svg viewBox="0 0 16 16"><path d="M2.5 1h8l3 3v11h-11z" fill="#fff"/><path d="M5 7h6M5 10h6" stroke="#7a8aa8"/></svg>Docs</button>
+    <button class="task-b" :aria-pressed="tab==='p'" @click="tab='p'"><svg viewBox="0 0 16 16"><rect x="2.5" y="7" width="11" height="8" rx="1" fill="#ffc83c"/><path d="M5 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="1.6" fill="none"/></svg>MDP</button>
+    <div class="tray">{{ clock }}</div>
+  </nav>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+/* ====== À REMPLIR : Supabase > Project Settings > API ====== */
+window.PLANNING_CONFIG={
+  url:'https://ojtsfvemggfqhyrwaouo.supabase.co',  /* ex. https://abcdefgh.supabase.co */
+  key:'sb_publishable_dlIzRbPq0aUP-VKQFyemLQ_G0NSNrOf'   /* clé publishable (ou anon public) — elle peut être publique, c'est la RLS qui protège tes données */
+};
+</script>
+<script>
+{
+const {createApp,reactive,toRefs,computed,inject,provide}=Vue;
+const CATS={cours:'Cours',stage:'Stage',taf:'Taf',perso:'Perso'};
+const CV={cours:'#245edb',stage:'#2e8b3a',taf:'#d77800',perso:'#b0307a'};
+const cv=k=>CV[k]||'';
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const URL_RE=/https?:\/\/[^\s<>"']+/g;
+const LS='planning.list.v1',LSD='planning.docs.v1';
+const plain=v=>JSON.parse(JSON.stringify(v));
+
+/* découpe un texte en morceaux texte / lien (https seulement, YouTube reconnu) */
+function toLink(u){
+  u=u.replace(/[.,;:!?)]+$/,'');if(u.startsWith('http://'))u='https://'+u.slice(7);
+  let h;try{h=new URL(u).hostname.replace(/^www\.|^m\./,'')}catch(e){return null}
+  const yt=/(^|\.)youtube\.com$|^youtu\.be$/.test(h);
+  return {href:u,yt,label:yt?'YouTube':h};
+}
+function segments(s){
+  s=String(s||'');const out=[],urls=s.match(URL_RE)||[];
+  s.split(URL_RE).forEach((p,i)=>{if(p.trim())out.push({text:p});if(urls[i]){const l=toLink(urls[i]);if(l)out.push(l)}});
+  return out;
+}
+function dateLabel(d){
+  const diff=Math.round((parse(d)-parse(today()))/864e5);
+  if(diff===0)return "Aujourd'hui";if(diff===1)return 'Demain';if(diff===-1)return 'Hier';
+  return parse(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+}
+
+/* ===== chiffrement du coffre : PBKDF2 (600k) -> AES-GCM 256, tout se passe dans le navigateur ===== */
+const ITER=600000,CHECK='planning-vault-ok';
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=b=>{let x='';new Uint8Array(b).forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function deriveKey(pass,salt,iter){
+  const base=await crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function enc(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj)));return {iv:b64(iv),ct:b64(ct)}}
+async function dec(key,iv,ct){return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},key,unb64(ct))))}
+function randomPass(n=20){
+  const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*-_=+?';
+  const out=[];const buf=new Uint32Array(1);const lim=Math.floor(2**32/cs.length)*cs.length;
+  while(out.length<n){crypto.getRandomValues(buf);if(buf[0]<lim)out.push(cs[buf[0]%cs.length])}
+  return out.join('');
+}
+const LSV='planning.vault.v1';
+
+const app=createApp({setup(){
+  const s=reactive({mode:'loading',tasks:{},docs:{},tab:'t',filter:'',editing:null,draft:null,cur:null,ed:{title:'',body:''},edState:'',
+    form:{title:'',date:'',cat:''},clock:'',user:'',auth:{email:'',pass:'',err:'',busy:false,signup:false},toast:'',
+    vault:{meta:null,raw:{},items:{},unlocked:false,master:'',master2:'',err:'',busy:false,q:'',draft:null,draftShow:false,show:{},delArm:null},newDoc:'',clearArm:false,delArm:false,err:''});
+  const isLate=t=>!!(t.date&&!t.done&&t.date.localeCompare(today())<0);
+  const CFG=window.PLANNING_CONFIG||{};
+  const sb=(CFG.url&&CFG.key&&window.supabase)?window.supabase.createClient(CFG.url,CFG.key):null;
+  let saveT=null,chan=null;const inflight=new Map();
+
+  /* sauvegarde : une écriture à la fois par ligne */
+  function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(Object.values(s.tasks)));localStorage.setItem(LSD,JSON.stringify(Object.values(s.docs)));localStorage.setItem(LSV,JSON.stringify({meta:s.vault.meta,secrets:Object.values(s.vault.raw)}))}catch(e){}}
+  function loadLocal(){try{
+    s.tasks=Object.fromEntries(JSON.parse(localStorage.getItem(LS)||'[]').map(t=>[t.id,t]));
+    s.docs=Object.fromEntries(JSON.parse(localStorage.getItem(LSD)||'[]').map(t=>[t.id,t]));
+    const v=JSON.parse(localStorage.getItem(LSV)||'{}');s.vault.meta=v.meta||null;s.vault.raw=Object.fromEntries((v.secrets||[]).map(r=>[r.id,r]));
+  }catch(e){}}
+  function write(kind,id){
+    if(s.mode!=='db'){saveLocal();return}
+    const key=kind+id;if(inflight.has(key)){inflight.set(key,'again');return}
+    inflight.set(key,1);
+    const tbl=kind==='d'?'docs':kind==='s'?'secrets':'tasks',v=(kind==='d'?s.docs:kind==='s'?s.vault.raw:s.tasks)[id];
+    const q=v?sb.from(tbl).upsert(plain(v)):sb.from(tbl).delete().eq('id',id);
+    Promise.resolve(q).then(({error})=>{s.err=error?' — erreur : '+error.message:''}).catch(()=>{s.err=' — hors ligne ?'})
+      .finally(()=>{const a=inflight.get(key);inflight.delete(key);if(a==='again')write(kind,id)});
+  }
+  function fromRow(kind,r){
+    return kind==='d'?{id:r.id,title:r.title||'',body:r.body||'',created:Number(r.created),updated:Number(r.updated)}
+      :{id:r.id,title:r.title,date:r.date||'',cat:r.cat||'',doc:r.doc||'',done:!!r.done,created:Number(r.created)};
+  }
+
+  /* tâches */
+  const filtered=computed(()=>Object.values(s.tasks).filter(t=>!s.filter||t.cat===s.filter));
+  const todo=computed(()=>filtered.value.filter(t=>!t.done).sort((a,b)=>(a.date?0:1)-(b.date?0:1)||(a.date||'').localeCompare(b.date||'')||a.created-b.created));
+  const done=computed(()=>filtered.value.filter(t=>t.done).sort((a,b)=>b.created-a.created));
+  function addTask(){
+    const v=s.form.title.trim();if(!v||s.mode==='loading')return;
+    const t={id:uid(),title:v,date:s.form.date||'',cat:s.form.cat||'',doc:'',done:false,created:Date.now()};
+    s.tasks[t.id]=t;write('t',t.id);s.form.title='';s.form.date='';s.form.cat=s.filter;
+  }
+  function setFilter(k){s.filter=k;s.form.cat=k}
+  function toggle(t){s.tasks[t.id]={...t,done:!t.done};write('t',t.id)}
+  function del(t){delete s.tasks[t.id];if(s.editing===t.id){s.editing=null;s.draft=null}write('t',t.id)}
+  function startEdit(t){if(s.editing===t.id){s.editing=null;return}s.editing=t.id;s.draft={title:t.title,date:t.date||'',cat:t.cat||'',doc:t.doc||''}}
+  function saveEdit(){
+    const t=s.tasks[s.editing],d=s.draft;if(!t||!d)return;const title=d.title.trim();if(!title)return;
+    s.tasks[t.id]={...t,title,date:d.date,cat:d.cat,doc:d.doc};write('t',t.id);s.editing=null;s.draft=null;
+  }
+  function cancelEdit(){s.editing=null;s.draft=null}
+  let armT=null;
+  function clearDone(){
+    if(!s.clearArm){s.clearArm=true;clearTimeout(armT);armT=setTimeout(()=>s.clearArm=false,3000);return}
+    s.clearArm=false;done.value.forEach(t=>{delete s.tasks[t.id];write('t',t.id)});
+  }
+
+  /* docs */
+  const docList=computed(()=>Object.values(s.docs).sort((a,b)=>(b.updated||0)-(a.updated||0)));
+  const edLinks=computed(()=>(s.ed.body.match(URL_RE)||[]).map(toLink).filter(Boolean));
+  function addDoc(){
+    const v=s.newDoc.trim();if(!v||s.mode==='loading')return;
+    const d={id:uid(),title:v,body:'',created:Date.now(),updated:Date.now()};
+    s.docs[d.id]=d;write('d',d.id);s.newDoc='';openDoc(d.id);
+  }
+  function openDoc(id){const d=s.docs[id];if(!d)return;s.tab='d';s.cur=id;s.ed={title:d.title||'',body:d.body||''};s.edState='';s.delArm=false}
+  function flush(){if(saveT){clearTimeout(saveT);saveT=null;if(s.cur&&s.docs[s.cur]){write('d',s.cur);s.edState='Enregistré'}}}
+  function closeDoc(){flush();s.cur=null}
+  function editDoc(){
+    if(!s.cur||!s.docs[s.cur])return;
+    s.docs[s.cur]={...s.docs[s.cur],title:s.ed.title,body:s.ed.body,updated:Date.now()};
+    s.edState='…';clearTimeout(saveT);saveT=setTimeout(flush,800);
+  }
+  let delT=null;
+  function delDoc(){
+    if(!s.delArm){s.delArm=true;clearTimeout(delT);delT=setTimeout(()=>s.delArm=false,3000);return}
+    const id=s.cur;clearTimeout(saveT);saveT=null;delete s.docs[id];write('d',id);s.cur=null;s.delArm=false;
+  }
+  addEventListener('pagehide',flush);
+
+  /* chargement + temps réel */
+  async function fetchAll(){
+    const [t,d]=await Promise.all([sb.from('tasks').select('*'),sb.from('docs').select('*')]);
+    if(t.error||d.error){s.err=' — erreur : '+(t.error||d.error).message;return false}
+    const tm=Object.fromEntries(t.data.map(r=>[r.id,fromRow('t',r)])),dm=Object.fromEntries(d.data.map(r=>[r.id,fromRow('d',r)]));
+    for(const k of inflight.keys()){const id=k.slice(1),src=k[0]==='d'?s.docs:s.tasks,m=k[0]==='d'?dm:tm;src[id]?m[id]=src[id]:delete m[id]}
+    if(s.cur&&s.docs[s.cur]&&saveT)dm[s.cur]=s.docs[s.cur];
+    s.tasks=tm;s.docs=dm;if(s.cur&&!dm[s.cur])s.cur=null;if(s.editing&&!tm[s.editing]){s.editing=null;s.draft=null}
+    const [vm,vs]=await Promise.all([sb.from('vault_meta').select('*').maybeSingle(),sb.from('secrets').select('id,iv,ct,created,updated')]);
+    if(!vm.error)s.vault.meta=vm.data?{salt:vm.data.salt,iter:vm.data.iter,iv:vm.data.iv,ct:vm.data.ct}:null;
+    if(!vs.error){const rm=Object.fromEntries(vs.data.map(r=>[r.id,{...r,created:Number(r.created),updated:Number(r.updated)}]));
+      for(const k of inflight.keys())if(k[0]==='s'){const id=k.slice(1);s.vault.raw[id]?rm[id]=s.vault.raw[id]:delete rm[id]}
+      s.vault.raw=rm;await decryptAll();}
+    return true;
+  }
+  async function applySecret(p){
+    if(p.eventType==='DELETE'){const id=p.old&&p.old.id;if(!id||inflight.has('s'+id))return;delete s.vault.raw[id];delete s.vault.items[id];return}
+    const r=p.new;if(!r||inflight.has('s'+r.id))return;
+    s.vault.raw[r.id]={id:r.id,iv:r.iv,ct:r.ct,created:Number(r.created),updated:Number(r.updated)};
+    if(vkey)try{s.vault.items[r.id]={...await dec(vkey,r.iv,r.ct),id:r.id}}catch(e){}
+  }
+  function applyChange(kind,p){
+    const src=kind==='d'?s.docs:s.tasks;
+    if(p.eventType==='DELETE'){const id=p.old&&p.old.id;if(!id||inflight.has(kind+id))return;if(kind==='d'&&id===s.cur)s.cur=null;delete src[id];return}
+    const r=fromRow(kind,p.new);if(inflight.has(kind+r.id))return;
+    if(kind==='d'&&r.id===s.cur){if(saveT)return;const a=document.activeElement;if(!a||!a.closest||!a.closest('.ed'))s.ed={title:r.title,body:r.body}}
+    src[r.id]=r;
+  }
+  async function start(u){
+    if(s.user)return;s.user=u.email||'connecté';s.mode='loading';
+    await fetchAll();s.mode='db';
+    chan=sb.channel('plan-'+u.id)
+      .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},p=>applyChange('t',p))
+      .on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>applyChange('d',p))
+      .on('postgres_changes',{event:'*',schema:'public',table:'secrets'},applySecret)
+      .subscribe();
+  }
+  function stop(){vaultLock();s.vault.meta=null;s.vault.raw={};if(chan){sb.removeChannel(chan);chan=null}s.user='';s.tasks={};s.docs={};s.cur=null;s.editing=null;s.draft=null;s.mode='login'}
+  async function init(){
+    if(!sb){s.mode='local';loadLocal();s.err=' (Supabase pas configuré)';return}
+    const {data}=await sb.auth.getSession();
+    if(data&&data.session)start(data.session.user);else s.mode='login';
+    sb.auth.onAuthStateChange((ev,se)=>{if(ev==='SIGNED_OUT')stop();else if(se&&se.user)start(se.user)});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&s.mode==='db')fetchAll()});
+  }
+  async function login(){
+    const a=s.auth;a.busy=true;a.err='';
+    const args={email:a.email.trim(),password:a.pass};
+    const {data,error}=a.signup?await sb.auth.signUp(args):await sb.auth.signInWithPassword(args);
+    a.busy=false;
+    if(error){a.err=error.message==='Invalid login credentials'?'Email ou mot de passe incorrect.':error.message;return}
+    if(a.signup&&!data.session){a.err='Compte créé. Clique sur le lien reçu par mail, puis connecte-toi.';a.signup=false}
+    a.pass='';
+  }
+  function logout(){flush();sb&&sb.auth.signOut()}
+
+  /* ===== coffre à mots de passe ===== */
+  let vkey=null,idleT=null,toastT=null;
+  const cryptoOk=!!(window.crypto&&crypto.subtle);
+  function say(m){s.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>s.toast='',1800)}
+  async function decryptAll(){
+    if(!vkey)return;const out={};
+    for(const r of Object.values(s.vault.raw)){try{out[r.id]={...await dec(vkey,r.iv,r.ct),id:r.id}}catch(e){}}
+    s.vault.items=out;
+  }
+  function bump(){clearTimeout(idleT);if(s.vault.unlocked)idleT=setTimeout(vaultLock,5*60*1000)}
+  ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,bump,{passive:true}));
+  async function vaultSetup(){
+    const v=s.vault;v.err='';
+    if(v.master.length<10){v.err='10 caractères minimum.';return}
+    if(v.master!==v.master2){v.err='Les deux mots de passe ne sont pas identiques.';return}
+    v.busy=true;
+    try{
+      const salt=crypto.getRandomValues(new Uint8Array(16));
+      vkey=await deriveKey(v.master,salt,ITER);
+      const chk=await enc(vkey,CHECK);
+      const meta={salt:b64(salt),iter:ITER,iv:chk.iv,ct:chk.ct};
+      if(s.mode==='db'){const {error}=await sb.from('vault_meta').insert(meta);if(error)throw new Error(error.message)}
+      v.meta=meta;if(s.mode!=='db')saveLocal();
+      v.unlocked=true;v.items={};bump();
+    }catch(e){vkey=null;v.err='Erreur : '+e.message}
+    v.busy=false;v.master='';v.master2='';
+  }
+  async function vaultUnlock(){
+    const v=s.vault;v.err='';v.busy=true;
+    try{
+      const k=await deriveKey(v.master,unb64(v.meta.salt),v.meta.iter);
+      if(await dec(k,v.meta.iv,v.meta.ct)!==CHECK)throw 0;
+      vkey=k;v.unlocked=true;await decryptAll();bump();
+    }catch(e){v.err='Mot de passe maître incorrect.'}
+    v.busy=false;v.master='';
+  }
+  function vaultLock(){vkey=null;const v=s.vault;v.unlocked=false;v.items={};v.show={};v.draft=null;v.master='';v.delArm=null;clearTimeout(idleT)}
+  const vaultList=computed(()=>{const q=s.vault.q.trim().toLowerCase();
+    return Object.values(s.vault.items).filter(it=>!q||(it.site+' '+(it.user||'')+' '+(it.url||'')).toLowerCase().includes(q))
+      .sort((a,b)=>(a.site||'').localeCompare(b.site||''))});
+  function vaultNew(){s.vault.draft={id:'',site:'',user:'',pass:randomPass(),url:'',note:''};s.vault.draftShow=false}
+  function vaultEdit(it){s.vault.draft={...it};s.vault.draftShow=false}
+  function genPass(){s.vault.draft.pass=randomPass();s.vault.draftShow=true}
+  async function vaultSave(){
+    const d=s.vault.draft;if(!d||!vkey||!d.site.trim())return;
+    const id=d.id||uid(),old=s.vault.raw[id];
+    const item={site:d.site.trim(),user:d.user.trim(),pass:d.pass,url:d.url.trim(),note:d.note};
+    const e=await enc(vkey,item);
+    s.vault.raw[id]={id,iv:e.iv,ct:e.ct,created:old?old.created:Date.now(),updated:Date.now()};
+    s.vault.items[id]={...item,id};s.vault.draft=null;write('s',id);say('Enregistré');
+  }
+  let vdT=null;
+  function vaultDel(it){
+    if(s.vault.delArm!==it.id){s.vault.delArm=it.id;clearTimeout(vdT);vdT=setTimeout(()=>s.vault.delArm=null,3000);return}
+    s.vault.delArm=null;delete s.vault.raw[it.id];delete s.vault.items[it.id];write('s',it.id);
+  }
+  async function copy(t,m){try{await navigator.clipboard.writeText(t);say(m)}catch(e){say('Copie impossible')}}
+  function safeUrl(u){u=(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:''}catch(e){return ''}}
+
+  /* sauvegarde manuelle */
+  function exportJson(){
+    const blob=new Blob([JSON.stringify({version:1,exported:new Date().toISOString(),tasks:Object.values(s.tasks),docs:Object.values(s.docs),vault:{meta:s.vault.meta,secrets:Object.values(s.vault.raw)}},null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='planning-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  async function importJson(e){
+    const f=e.target.files[0];e.target.value='';if(!f||s.mode==='loading'||s.mode==='login')return;
+    try{
+      const j=JSON.parse(await f.text());
+      (j.tasks||[]).forEach(t=>{if(t&&t.id&&t.title){s.tasks[t.id]=fromRow('t',t);write('t',t.id)}});
+      (j.docs||[]).forEach(d=>{if(d&&d.id){s.docs[d.id]=fromRow('d',{...d,created:d.created||Date.now(),updated:d.updated||Date.now()});write('d',d.id)}});
+      const v=j.vault;
+      if(v&&v.meta&&Array.isArray(v.secrets)){
+        if(!s.vault.meta){
+          if(s.mode==='db'){const {error}=await sb.from('vault_meta').insert(v.meta);if(error)throw error}
+          s.vault.meta=v.meta;if(s.mode!=='db')saveLocal();
+        }
+        if(s.vault.meta.salt===v.meta.salt){v.secrets.forEach(r=>{if(r&&r.id&&r.iv&&r.ct){s.vault.raw[r.id]={id:r.id,iv:r.iv,ct:r.ct,created:r.created||Date.now(),updated:r.updated||Date.now()};write('s',r.id)}});await decryptAll()}
+      }
+      s.err=' — import terminé';
+    }catch(err){s.err=' — fichier invalide'}
+  }
+  init();
+  const tick=()=>{s.clock=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};tick();setInterval(tick,15000);
+  const counts=computed(()=>{const a=Object.values(s.tasks);return {all:a.length,done:a.filter(t=>t.done).length,late:a.filter(isLate).length}});
+
+  const api={s,CATS,cv,segments,dateLabel,isLate,toggle,del,startEdit,saveEdit,cancelEdit,openDoc};
+  provide('api',api);
+  return {...toRefs(s),counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
+    fmtShort:t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+}});
+
+/* un lien cliquable */
+app.component('link-chip',{props:['u'],template:`<a class="lk" :class="{yt:u.yt}" :href="u.href" target="_blank" rel="noopener">
+  <svg v-if="u.yt" viewBox="0 0 14 14"><path d="M4 2.5v9L12 7z"/></svg>
+  <svg v-else viewBox="0 0 14 14"><path d="M6 8l2-2M5 4.5l1.2-1.2a2.5 2.5 0 013.5 3.5L8.5 8M9 9.5l-1.2 1.2a2.5 2.5 0 01-3.5-3.5L5.5 6" stroke-linecap="round"/></svg>{{ u.label }}</a>`});
+
+/* une ligne de tâche + son panneau de modification */
+app.component('task-row',{props:['t'],setup(){const a=inject('api');const docs=computed(()=>Object.values(a.s.docs).sort((x,y)=>(x.title||'').localeCompare(y.title||'')));return {...a,docs}},
+template:`<div class="row">
+    <button class="chk" @click="toggle(t)" :aria-label="t.done?'Décocher':'Cocher'"><span><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7"/></svg></span></button>
+    <div class="t" @click="$event.target.closest('a,button')||startEdit(t)" title="Cliquer pour modifier">
+      <template v-for="(p,i) in segments(t.title)" :key="i"><span v-if="p.text!==undefined" class="tx">{{ p.text }}</span><link-chip v-else :u="p"></link-chip></template>
+      <div class="meta" v-if="t.date||t.cat||(t.doc&&s.docs[t.doc])">
+        <span v-if="t.date" :class="{late:isLate(t)}">{{ isLate(t) ? 'En retard · ' : '' }}{{ dateLabel(t.date) }}</span>
+        <span v-if="t.cat" class="cat">{{ CATS[t.cat] }}</span>
+        <button v-if="t.doc&&s.docs[t.doc]" class="lk" @click="openDoc(t.doc)"><svg viewBox="0 0 14 14"><path d="M3 1.5h5l3 3v8H3z M8 1.5v3h3 M5 7.5h4 M5 10h4" stroke-linejoin="round"/></svg>{{ s.docs[t.doc].title||'Sans titre' }}</button>
+      </div>
+    </div>
+    <button class="x" @click="del(t)" aria-label="Supprimer">×</button>
+  </div>
+  <div class="edit" v-if="s.editing===t.id&&s.draft" @keydown.esc="cancelEdit">
+    <input class="fld full" v-model="s.draft.title" @keydown.enter.prevent="saveEdit" aria-label="Texte de la tâche">
+    <input class="fld" type="date" v-model="s.draft.date" aria-label="Date">
+    <select class="fld" v-model="s.draft.cat" aria-label="Catégorie"><option value="">Aucune catégorie</option><option v-for="(n,k) in CATS" :key="k" :value="k">{{ n }}</option></select>
+    <select class="fld dsel" v-model="s.draft.doc" aria-label="Doc lié"><option value="">Aucun dossier lié</option><option v-for="d in docs" :key="d.id" :value="d.id">{{ d.title||'Sans titre' }}</option></select>
+    <div class="acts"><button class="btn" @click="cancelEdit">Annuler</button><button class="btn def" @click="saveEdit">Enregistrer</button></div>
+  </div>`});
+
+app.mount('#app');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
