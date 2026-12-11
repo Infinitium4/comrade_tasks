@@ -73,3 +73,7 @@ create policy "mes secrets" on public.secrets for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 alter publication supabase_realtime add table public.secrets;
+
+-- ===== Mise à jour : dossiers pour les docs =====
+-- À lancer une fois si ta base existe déjà (sans risque si relancé).
+alter table public.docs add column if not exists tag text not null default '';

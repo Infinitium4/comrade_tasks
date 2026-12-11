@@ -127,6 +127,26 @@ legend{color:#a50c24;padding:0 4px}
 .ed .links{margin-top:6px}
 .ed .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:0}
+.dbar{display:flex;gap:6px;margin-bottom:8px}.dbar input{flex:1}
+.dtag{display:inline-block;color:#fff;background:#7a5c99;padding:0 6px;border-radius:2px;font-size:12px;margin-left:6px;vertical-align:1px}
+.doc:hover .dtag,.doc:focus-visible .dtag{background:#fff;color:var(--sel)}
+.ed .eline{display:flex;gap:6px;align-items:center;margin:6px 0 8px;flex-wrap:wrap}
+.ed .eline .tt{flex:1;margin:0;min-width:140px}
+.ed .eline .tg{width:150px}
+.seg{display:flex}.seg .btn{border-radius:0;min-height:44px}.seg .btn:first-child{border-radius:3px 0 0 3px}.seg .btn:last-child{border-radius:0 3px 3px 0;border-left:0}
+.seg .btn[aria-pressed=true]{background:linear-gradient(180deg,#cdcac3,#e3e2da);font-weight:bold}
+.md{border:1px solid var(--field);background:#fff;padding:12px 16px;min-height:50vh;overflow-wrap:anywhere;line-height:1.55}
+.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3,.md h4{margin:1.1em 0 .4em;line-height:1.25;color:#8e0c1c}
+.md h1{font-size:24px;border-bottom:2px solid #ffc83c;padding-bottom:3px}.md h2{font-size:20px}.md h3{font-size:17px}.md h4{font-size:15px}
+.md p{margin:.6em 0}.md ul,.md ol{margin:.6em 0;padding-left:26px}.md ul{list-style:disc}.md ol{list-style:decimal}.md li{margin:2px 0}
+.md code{font:14px "Lucida Console",Consolas,monospace;background:#f4f3ee;padding:1px 4px;border-radius:2px}
+.md pre{background:#f4f3ee;border:1px solid #d0d0bf;padding:10px;overflow-x:auto;margin:.8em 0}.md pre code{background:none;padding:0}
+.md blockquote{margin:.8em 0;padding:2px 12px;border-left:4px solid #ffc83c;background:#fffaf0;color:#444}
+.md hr{border:0;border-top:1px solid #c9c6b8;margin:1em 0}
+.md a{color:#0033cc}.md a:hover{color:#f60}
+.md .cb{list-style:none;margin-left:-20px}
+.snip mark{background:#ffe97a;color:inherit}
 .vbar{display:flex;gap:6px;margin-bottom:10px}.vbar input{flex:1}
 .vform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;margin-bottom:12px;background:#f4f3ee;border:1px solid #d0d0bf;border-radius:4px}
 .vform label{display:grid;gap:3px;font-size:14px}.vform .full,.vform .acts{grid-column:1/-1}
@@ -241,22 +261,36 @@ legend{color:#a50c24;padding:0 4px}
               <input class="fld main" v-model="newDoc" placeholder="Nom du nouveau doc…" aria-label="Titre du doc" required>
               <button class="btn def">Nouveau</button>
             </form>
+            <div class="dbar"><input class="fld" type="search" v-model="dq" placeholder="Rechercher dans tous les docs…" aria-label="Rechercher dans les docs"></div>
+            <div class="filt" v-if="docTags.length">
+              <span>Dossier :</span>
+              <button class="chip" :aria-pressed="dtag===''" @click="dtag=''">Tous</button>
+              <button v-for="g in docTags" :key="g" class="chip" :aria-pressed="dtag===g" @click="dtag=g">{{ g }}</button>
+            </div>
             <p v-if="mode==='loading'" class="empty">Chargement…</p>
             <ul v-else class="dl">
               <li v-for="d in docList" :key="d.id">
                 <button class="doc" @click="openDoc(d.id)">
                   <svg class="n" viewBox="0 0 28 32"><path d="M3 1h15l7 7v23H3z" fill="#fff" stroke="#6b7c99"/><path d="M18 1v7h7" fill="#dfe6f2" stroke="#6b7c99"/><path d="M7 14h14M7 18h14M7 22h10" stroke="#9aa8c0"/></svg>
-                  <span><b>{{ d.title || 'Sans titre' }}.txt</b><small>Modifié le {{ fmtShort(d.updated||d.created) }} · {{ (d.body||'').slice(0,60) }}</small></span>
+                  <span><b>{{ d.title || 'Sans titre' }}<span class="dtag" v-if="d.tag">{{ d.tag }}</span></b><small>Modifié le {{ fmtShort(d.updated||d.created) }} · {{ snip(d) }}</small></span>
                 </button>
               </li>
-              <li v-if="!docList.length" class="empty">Aucun doc pour l'instant.</li>
+              <li v-if="!docList.length" class="empty">{{ dq||dtag ? 'Aucun doc trouvé.' : "Aucun doc pour l'instant." }}</li>
             </ul>
           </div>
           <div v-else class="ed">
             <button class="back" @click="closeDoc">← Retour aux docs</button>
-            <input class="fld tt" v-model="ed.title" @input="editDoc" aria-label="Titre du doc">
-            <textarea v-model="ed.body" @input="editDoc" placeholder="Écris ici… Les liens que tu colles apparaissent en dessous, cliquables."></textarea>
-            <div class="links"><link-chip v-for="(u,i) in edLinks" :key="i" :u="u"></link-chip></div>
+            <div class="eline">
+              <input class="fld tt" v-model="ed.title" @input="editDoc" aria-label="Titre du doc">
+              <input class="fld tg" v-model="ed.tag" @input="editDoc" list="tags" placeholder="Dossier…" aria-label="Dossier du doc">
+              <datalist id="tags"><option v-for="g in docTags" :key="g" :value="g"></option></datalist>
+              <div class="seg"><button class="btn" :aria-pressed="!read" @click="read=false">Écrire</button><button class="btn" :aria-pressed="read" @click="read=true">Lire</button></div>
+            </div>
+            <div v-if="read" class="md" v-html="mdHtml"></div>
+            <template v-else>
+              <textarea v-model="ed.body" @input="editDoc" placeholder="Écris ici… Markdown : # titre, **gras**, *italique*, - liste, 1. liste, [ ] case, > citation, ``` code ```"></textarea>
+              <div class="links"><link-chip v-for="(u,i) in edLinks" :key="i" :u="u"></link-chip></div>
+            </template>
             <div class="foot"><span>{{ edState }}</span><button class="btn" @click="delDoc">{{ delArm ? 'Sûr ? Re-clique' : 'Supprimer le doc' }}</button></div>
           </div>
         </section>
@@ -380,6 +414,39 @@ function dateLabel(d){
   return parse(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 }
 
+/* ===== mini Markdown : tout est échappé avant de produire le HTML, donc sans risque ===== */
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function inl(t){
+  const keep=[],hold=h=>'\u0000'+(keep.push(h)-1)+'\u0000';
+  t=esc(t);
+  t=t.replace(/`([^`]+)`/g,(m,c)=>hold('<code>'+c+'</code>'));
+  t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(m,a,u)=>hold('<a href="'+u+'" target="_blank" rel="noopener">'+a+'</a>'));
+  t=t.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g,(m,p,u)=>{const x=u.replace(/(&amp;|&quot;|[.,;:!?)])+$/,'');return p+hold('<a href="'+x+'" target="_blank" rel="noopener">'+x+'</a>')+u.slice(x.length)});
+  t=t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*?)\*/g,'$1<em>$2</em>').replace(/~~(.+?)~~/g,'<del>$1</del>');
+  return t.replace(/\u0000(\d+)\u0000/g,(m,i)=>keep[i]);
+}
+function md(src){
+  const L=String(src||'').replace(/\r/g,'').split('\n'),out=[],LI=/^\s*([-*+]|\d+\.)\s+/;let i=0,m;
+  while(i<L.length){
+    const l=L[i];
+    if(/^```/.test(l)){const b=[];i++;while(i<L.length&&!/^```/.test(L[i]))b.push(L[i++]);i++;out.push('<pre><code>'+esc(b.join('\n'))+'</code></pre>');continue}
+    if(!l.trim()){i++;continue}
+    if(m=l.match(/^(#{1,4})\s+(.*)/)){out.push('<h'+m[1].length+'>'+inl(m[2])+'</h'+m[1].length+'>');i++;continue}
+    if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){out.push('<hr>');i++;continue}
+    if(/^>/.test(l)){const b=[];while(i<L.length&&/^>/.test(L[i]))b.push(L[i++].replace(/^>\s?/,''));out.push('<blockquote>'+b.map(inl).join('<br>')+'</blockquote>');continue}
+    if(LI.test(l)){
+      const ol=/^\s*\d+\./.test(l),it=[];
+      while(i<L.length&&LI.test(L[i]))it.push(L[i++].replace(LI,''));
+      out.push((ol?'<ol>':'<ul>')+it.map(x=>{const c=x.match(/^\[( |x|X)\]\s+(.*)/);return c?'<li class="cb">'+(c[1]===' '?'☐ ':'☑ ')+inl(c[2])+'</li>':'<li>'+inl(x)+'</li>'}).join('')+(ol?'</ol>':'</ul>'));
+      continue;
+    }
+    const b=[l];i++;
+    while(i<L.length&&L[i].trim()&&!/^(```|#{1,4}\s|>)/.test(L[i])&&!LI.test(L[i]))b.push(L[i++]);
+    out.push('<p>'+b.map(inl).join('<br>')+'</p>');
+  }
+  return out.join('');
+}
+
 /* ===== chiffrement du coffre : PBKDF2 (600k) -> AES-GCM 256, tout se passe dans le navigateur ===== */
 const ITER=600000,CHECK='planning-vault-ok';
 const te=new TextEncoder(),td=new TextDecoder();
@@ -400,9 +467,9 @@ function randomPass(n=20){
 const LSV='planning.vault.v1';
 
 const app=createApp({setup(){
-  const s=reactive({mode:'loading',tasks:{},docs:{},tab:'t',filter:'',editing:null,draft:null,cur:null,ed:{title:'',body:''},edState:'',
+  const s=reactive({mode:'loading',tasks:{},docs:{},tab:'t',filter:'',editing:null,draft:null,cur:null,ed:{title:'',body:'',tag:''},edState:'',
     form:{title:'',date:'',cat:''},clock:'',user:'',auth:{email:'',pass:'',err:'',busy:false,signup:false},toast:'',
-    vault:{meta:null,raw:{},items:{},unlocked:false,master:'',master2:'',err:'',busy:false,q:'',draft:null,draftShow:false,show:{},delArm:null},newDoc:'',clearArm:false,delArm:false,err:''});
+    vault:{meta:null,raw:{},items:{},unlocked:false,master:'',master2:'',err:'',busy:false,q:'',draft:null,draftShow:false,show:{},delArm:null},newDoc:'',dq:'',dtag:'',read:false,clearArm:false,delArm:false,err:''});
   const isLate=t=>!!(t.date&&!t.done&&t.date.localeCompare(today())<0);
   const CFG=window.PLANNING_CONFIG||{};
   const sb=(CFG.url&&CFG.key&&window.supabase)?window.supabase.createClient(CFG.url,CFG.key):null;
@@ -425,7 +492,7 @@ const app=createApp({setup(){
       .finally(()=>{const a=inflight.get(key);inflight.delete(key);if(a==='again')write(kind,id)});
   }
   function fromRow(kind,r){
-    return kind==='d'?{id:r.id,title:r.title||'',body:r.body||'',created:Number(r.created),updated:Number(r.updated)}
+    return kind==='d'?{id:r.id,title:r.title||'',body:r.body||'',tag:r.tag||'',created:Number(r.created),updated:Number(r.updated)}
       :{id:r.id,title:r.title,date:r.date||'',cat:r.cat||'',doc:r.doc||'',done:!!r.done,created:Number(r.created)};
   }
 
@@ -454,19 +521,28 @@ const app=createApp({setup(){
   }
 
   /* docs */
-  const docList=computed(()=>Object.values(s.docs).sort((a,b)=>(b.updated||0)-(a.updated||0)));
+  const docTags=computed(()=>[...new Set(Object.values(s.docs).map(d=>(d.tag||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)));
+  const docList=computed(()=>{const q=s.dq.trim().toLowerCase();
+    return Object.values(s.docs).filter(d=>(!s.dtag||d.tag===s.dtag)&&(!q||((d.title||'')+'\n'+(d.body||'')+'\n'+(d.tag||'')).toLowerCase().includes(q)))
+      .sort((a,b)=>(b.updated||0)-(a.updated||0))});
+  function snip(d){
+    const b=(d.body||'').replace(/\s+/g,' '),q=s.dq.trim().toLowerCase(),i=q?b.toLowerCase().indexOf(q):-1;
+    if(i<0)return b.slice(0,60);
+    return (i>20?'…':'')+b.slice(Math.max(0,i-20),i+q.length+40);
+  }
+  const mdHtml=computed(()=>md(s.ed.body));
   const edLinks=computed(()=>(s.ed.body.match(URL_RE)||[]).map(toLink).filter(Boolean));
   function addDoc(){
     const v=s.newDoc.trim();if(!v||s.mode==='loading')return;
-    const d={id:uid(),title:v,body:'',created:Date.now(),updated:Date.now()};
+    const d={id:uid(),title:v,body:'',tag:s.dtag,created:Date.now(),updated:Date.now()};
     s.docs[d.id]=d;write('d',d.id);s.newDoc='';openDoc(d.id);
   }
-  function openDoc(id){const d=s.docs[id];if(!d)return;s.tab='d';s.cur=id;s.ed={title:d.title||'',body:d.body||''};s.edState='';s.delArm=false}
+  function openDoc(id){const d=s.docs[id];if(!d)return;s.tab='d';s.cur=id;s.ed={title:d.title||'',body:d.body||'',tag:d.tag||''};s.read=!!d.body;s.edState='';s.delArm=false}
   function flush(){if(saveT){clearTimeout(saveT);saveT=null;if(s.cur&&s.docs[s.cur]){write('d',s.cur);s.edState='Enregistré'}}}
   function closeDoc(){flush();s.cur=null}
   function editDoc(){
     if(!s.cur||!s.docs[s.cur])return;
-    s.docs[s.cur]={...s.docs[s.cur],title:s.ed.title,body:s.ed.body,updated:Date.now()};
+    s.docs[s.cur]={...s.docs[s.cur],title:s.ed.title,body:s.ed.body,tag:(s.ed.tag||'').trim(),updated:Date.now()};
     s.edState='…';clearTimeout(saveT);saveT=setTimeout(flush,800);
   }
   let delT=null;
@@ -501,7 +577,7 @@ const app=createApp({setup(){
     const src=kind==='d'?s.docs:s.tasks;
     if(p.eventType==='DELETE'){const id=p.old&&p.old.id;if(!id||inflight.has(kind+id))return;if(kind==='d'&&id===s.cur)s.cur=null;delete src[id];return}
     const r=fromRow(kind,p.new);if(inflight.has(kind+r.id))return;
-    if(kind==='d'&&r.id===s.cur){if(saveT)return;const a=document.activeElement;if(!a||!a.closest||!a.closest('.ed'))s.ed={title:r.title,body:r.body}}
+    if(kind==='d'&&r.id===s.cur){if(saveT)return;const a=document.activeElement;if(!a||!a.closest||!a.closest('.ed'))s.ed={title:r.title,body:r.body,tag:r.tag}}
     src[r.id]=r;
   }
   async function start(u){
@@ -619,7 +695,7 @@ const app=createApp({setup(){
 
   const api={s,CATS,cv,segments,dateLabel,isLate,toggle,del,startEdit,saveEdit,cancelEdit,openDoc};
   provide('api',api);
-  return {...toRefs(s),counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
+  return {...toRefs(s),counts,login,logout,exportJson,importJson,cryptoOk,vaultList,vaultSetup,vaultUnlock,vaultLock,vaultNew,vaultEdit,vaultSave,vaultDel,genPass,copy,safeUrl,CATS,cv,filtered,todo,done,docList,docTags,snip,mdHtml,edLinks,addTask,setFilter,clearDone,addDoc,openDoc,closeDoc,editDoc,delDoc,
     fmtShort:t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 }});
 
